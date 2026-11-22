@@ -1,0 +1,86 @@
+module Main exposing (main)
+
+-- Expressions parsed by compiler-common, printed as the tree it built: a
+-- call as `call(f; args)`, a binary operator as `(left op right)` and a
+-- negation as `neg(e)`.
+
+import Compiler.Ast.Source as AST
+import Compiler.Parse.Context as Context
+import Compiler.Parse.Declaration as PD
+import Node
+import Stream
+import String.Parser.Advanced as Parser
+import Task
+
+
+show : AST.Expression -> String
+show e =
+    when e.value is
+        AST.Var { name } ->
+            name
+
+        AST.NumberLiteral _ ->
+            "1"
+
+        AST.Negate inner ->
+            "neg(" ++ show inner ++ ")"
+
+        AST.Binops { left, operator, right } ->
+            "(" ++ show left ++ " " ++ operator.value ++ " " ++ show right ++ ")"
+
+        AST.Call { fn, args } ->
+            "call(" ++ show fn ++ "; " ++ String.join ", " (Array.map show args) ++ ")"
+
+        AST.Parens inner ->
+            show inner
+
+        _ ->
+            "?"
+
+
+row : String -> String
+row expression =
+    let
+        source =
+            "x =\n    " ++ expression ++ "\n"
+
+        tree =
+            when Parser.run PD.parser Context.empty source is
+                Ok { value = { value = PD.Value { body } } } ->
+                    show body
+
+                Ok _ ->
+                    "not a value"
+
+                Err _ ->
+                    "refused"
+    in
+    expression ++ "\t" ++ tree
+
+
+{-| What `gren make` makes of the same text: subtraction. -}
+compiled : String
+compiled =
+    let
+        a =
+            5
+    in
+    "gren make: a-1 = " ++ String.fromInt (a-1)
+
+
+main : Node.SimpleProgram a
+main =
+    Node.defineSimpleProgram <| \env ->
+        Node.endSimpleProgram
+            ([ row "a - 1"
+             , row "a -1"
+             , row "a-1"
+             , row "(a)-1"
+             , row "f a-1"
+             , compiled
+             ]
+                |> String.join "\n"
+                |> (\s -> Stream.writeLineAsBytes s env.stdout)
+                |> Task.map (\_ -> {})
+                |> Task.onError (\_ -> Task.succeed {})
+            )

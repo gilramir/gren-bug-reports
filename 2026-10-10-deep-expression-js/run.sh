@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 
 echo "| shape | 500 | 1000 | 2000 | 4000 |"
 echo "|---|---|---|---|---|"
-for shape in else-if plus pipe list just; do
+for shape in else-if plus append pipe list just; do
     row="| $shape |"
     for n in 500 1000 2000 4000; do
         ./gen.py "$shape" "$n"

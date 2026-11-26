@@ -16,6 +16,8 @@ elif shape == "plus":
     body = "value : Int\nvalue =\n    0\n" + "".join(f"        + {i}\n" for i in range(1, n))
 elif shape == "pipe":
     body = "value : Int\nvalue =\n    0\n" + "".join("        |> inc\n" for _ in range(1, n)) + "\n\ninc : Int -> Int\ninc x =\n    x + 1\n"
+elif shape == "append":
+    body = "value : Int\nvalue =\n    String.count text\n\n\ntext : String\ntext =\n    \"0\"\n" + "".join(f"        ++ \"{i % 10}\"\n" for i in range(1, n))
 elif shape == "list":
     body = "value : Int\nvalue =\n    Array.length (" + "[ " * n + "1" + " ]" * n + ")\n"
 elif shape == "just":

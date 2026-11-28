@@ -1,0 +1,38 @@
+module Main exposing (main)
+
+-- `Array.takeLast n` with `n` greater than the array's length. The
+-- documentation says it takes the last `n` elements, so all of them are
+-- expected, as `takeFirst` gives. `String.takeLast` is shown beside it.
+
+import Node
+import Stream
+import Task
+
+
+show : Array Int -> String
+show a =
+    "[" ++ String.join ", " (Array.map String.fromInt a) ++ "]"
+
+
+lines : Array String
+lines =
+    [ "Array.takeLast 2 [1, 2, 3]  = " ++ show (Array.takeLast 2 [ 1, 2, 3 ]) ++ "   expected [2, 3]"
+    , "Array.takeLast 3 [1, 2, 3]  = " ++ show (Array.takeLast 3 [ 1, 2, 3 ]) ++ "   expected [1, 2, 3]"
+    , "Array.takeLast 4 [1, 2, 3]  = " ++ show (Array.takeLast 4 [ 1, 2, 3 ]) ++ "   expected [1, 2, 3]"
+    , "Array.takeLast 5 [1, 2, 3]  = " ++ show (Array.takeLast 5 [ 1, 2, 3 ]) ++ "   expected [1, 2, 3]"
+    , "Array.takeLast 6 [1, 2, 3]  = " ++ show (Array.takeLast 6 [ 1, 2, 3 ]) ++ "   expected [1, 2, 3]"
+    , "Array.takeFirst 5 [1, 2, 3] = " ++ show (Array.takeFirst 5 [ 1, 2, 3 ]) ++ "   expected [1, 2, 3]"
+    , "String.takeLast 5 \"abc\"    = \"" ++ String.takeLast 5 "abc" ++ "\"   expected \"abc\""
+    ]
+
+
+main : Node.SimpleProgram a
+main =
+    Node.defineSimpleProgram <| \env ->
+        Node.endSimpleProgram
+            (String.join "\n" lines
+                |> Stream.writeLineAsBytes
+                |> (\write -> write env.stdout)
+                |> Task.onError (\_ -> Task.succeed env.stdout)
+                |> Task.map (\_ -> {})
+            )

@@ -1,8 +1,8 @@
 module Main exposing (main)
 
--- `Array.takeLast n` with `n` greater than the array's length. The
--- documentation says it takes the last `n` elements, so all of them are
--- expected, as `takeFirst` gives. `String.takeLast` is shown beside it.
+-- `Array.takeLast n` and `Array.dropLast n` with `n` greater than the
+-- array's length. All of it and none of it are expected, as `takeFirst`
+-- and `dropFirst` give. `String.takeLast` is shown beside them.
 
 import Node
 import Stream
@@ -21,6 +21,9 @@ lines =
     , "Array.takeLast 4 [1, 2, 3]  = " ++ show (Array.takeLast 4 [ 1, 2, 3 ]) ++ "   expected [1, 2, 3]"
     , "Array.takeLast 5 [1, 2, 3]  = " ++ show (Array.takeLast 5 [ 1, 2, 3 ]) ++ "   expected [1, 2, 3]"
     , "Array.takeLast 6 [1, 2, 3]  = " ++ show (Array.takeLast 6 [ 1, 2, 3 ]) ++ "   expected [1, 2, 3]"
+    , "Array.dropLast 4 [1, 2, 3]  = " ++ show (Array.dropLast 4 [ 1, 2, 3 ]) ++ "   expected []"
+    , "Array.dropLast 5 [1, 2, 3]  = " ++ show (Array.dropLast 5 [ 1, 2, 3 ]) ++ "   expected []"
+    , "Array.dropFirst 5 [1, 2, 3] = " ++ show (Array.dropFirst 5 [ 1, 2, 3 ]) ++ "   expected []"
     , "Array.takeFirst 5 [1, 2, 3] = " ++ show (Array.takeFirst 5 [ 1, 2, 3 ]) ++ "   expected [1, 2, 3]"
     , "String.takeLast 5 \"abc\"    = \"" ++ String.takeLast 5 "abc" ++ "\"   expected \"abc\""
     ]

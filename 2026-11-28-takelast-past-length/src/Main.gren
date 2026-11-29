@@ -2,7 +2,9 @@ module Main exposing (main)
 
 -- `Array.takeLast n` and `Array.dropLast n` with `n` greater than the
 -- array's length. All of it and none of it are expected, as `takeFirst`
--- and `dropFirst` give. `String.takeLast` is shown beside them.
+-- and `dropFirst` give. `String.takeLast` is shown beside them. Then a
+-- negative count, where `takeFirst` and `dropFirst` read the count from the
+-- end and `takeLast`, `dropLast` and `String`'s functions take it as none.
 
 import Node
 import Stream
@@ -26,6 +28,14 @@ lines =
     , "Array.dropFirst 5 [1, 2, 3] = " ++ show (Array.dropFirst 5 [ 1, 2, 3 ]) ++ "   expected []"
     , "Array.takeFirst 5 [1, 2, 3] = " ++ show (Array.takeFirst 5 [ 1, 2, 3 ]) ++ "   expected [1, 2, 3]"
     , "String.takeLast 5 \"abc\"    = \"" ++ String.takeLast 5 "abc" ++ "\"   expected \"abc\""
+    , ""
+    , "A negative count:"
+    , "Array.takeFirst -1 [1, 2, 3]  = " ++ show (Array.takeFirst -1 [ 1, 2, 3 ]) ++ "   expected []"
+    , "Array.dropFirst -1 [1, 2, 3]  = " ++ show (Array.dropFirst -1 [ 1, 2, 3 ]) ++ "   expected [1, 2, 3]"
+    , "Array.takeLast -1 [1, 2, 3]   = " ++ show (Array.takeLast -1 [ 1, 2, 3 ]) ++ "   expected []"
+    , "Array.dropLast -1 [1, 2, 3]   = " ++ show (Array.dropLast -1 [ 1, 2, 3 ]) ++ "   expected [1, 2, 3]"
+    , "String.takeFirst -1 \"abc\"   = \"" ++ String.takeFirst -1 "abc" ++ "\"   expected \"\""
+    , "String.dropFirst -1 \"abc\"   = \"" ++ String.dropFirst -1 "abc" ++ "\"   expected \"abc\""
     ]
 
 

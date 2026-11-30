@@ -1,0 +1,88 @@
+module Main exposing (main)
+
+import HttpServer exposing (Request, Server, ServerError(..))
+import HttpServer.Response as Response exposing (Response)
+import Init
+import Node
+import Stream
+import Task
+
+
+main : Node.Program Model Msg
+main =
+    Node.defineProgram
+        { init = init
+        , update = update
+        , subscriptions = subscriptions
+        }
+
+
+type alias Model =
+    { server : Maybe Server }
+
+
+type Msg
+    = Listening (Result ServerError Server)
+    | GotRequest { request : Request, response : Response }
+
+
+init : Node.Environment -> Init.Task { model : Model, command : Cmd Msg }
+init env =
+    Init.await HttpServer.initialize <| \permission ->
+        Node.startProgram
+            { model = { server = Nothing }
+            , command =
+                HttpServer.createServer permission { host = "127.0.0.1", port_ = 8123 }
+                    |> Task.andThen
+                        (\server ->
+                            Stream.writeLineAsBytes "listening on 127.0.0.1:8123" env.stdout
+                                |> Task.map (\_ -> server)
+                                |> Task.onError (\_ -> Task.succeed server)
+                        )
+                    |> Task.attempt Listening
+            }
+
+
+update : Msg -> Model -> { model : Model, command : Cmd Msg }
+update msg model =
+    when msg is
+        Listening (Ok server) ->
+            { model = { server = Just server }, command = Cmd.none }
+
+        Listening (Err _) ->
+            { model = model, command = Cmd.none }
+
+        GotRequest { request, response } ->
+            { model = model
+            , command =
+                when request.url.path is
+                    "/euro" ->
+                        response
+                            |> Response.setHeader "Content-Type" "text/plain"
+                            |> Response.setHeader "Content-Disposition" "attachment; filename=\"price-€.txt\""
+                            |> Response.setBody "12 €\n"
+                            |> Response.send
+
+                    "/newline" ->
+                        response
+                            |> Response.setHeader "Content-Type" "text/plain"
+                            |> Response.setHeader "X-Note" "one\ntwo"
+                            |> Response.setBody "one\ntwo\n"
+                            |> Response.send
+
+                    _ ->
+                        response
+                            |> Response.setHeader "Content-Type" "text/plain"
+                            |> Response.setBody "hello\n"
+                            |> Response.send
+            }
+
+
+subscriptions : Model -> Sub Msg
+subscriptions model =
+    when model.server is
+        Just server ->
+            HttpServer.onRequest server (\request response -> GotRequest { request = request, response = response })
+
+        Nothing ->
+            Sub.none

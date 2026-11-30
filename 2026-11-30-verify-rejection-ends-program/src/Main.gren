@@ -1,0 +1,59 @@
+module Main exposing (main)
+
+import Bytes
+import Crypto
+import Init
+import Node
+import Stream
+import Task
+
+
+main : Node.SimpleProgram a
+main =
+    Node.defineSimpleProgram <| \env ->
+        let
+            print line =
+                Stream.writeLineAsBytes line env.stdout
+                    |> Task.map (\_ -> {})
+                    |> Task.onError (\_ -> Task.succeed {})
+
+            message =
+                Bytes.fromString "hello"
+
+            verifyWith context salt =
+                Crypto.generateRsaPssKeyPair context
+                    { modulusLength = 2048
+                    , hash = Crypto.Sha256
+                    , extractable = Crypto.CannotBeExtracted
+                    }
+                    |> Task.mapError (\_ -> "generateRsaPssKeyPair failed")
+                    |> Task.andThen
+                        (\keys ->
+                            Crypto.signWithRsaPss { salt = 32 } keys.privateKey message
+                                |> Task.mapError (\_ -> "signWithRsaPss failed")
+                                |> Task.andThen
+                                    (\signature ->
+                                        Crypto.verifyWithRsaPss { salt = salt } keys.publicKey signature message
+                                            |> Task.map (\_ -> "verifies")
+                                            |> Task.onError (\_ -> Task.succeed "does not verify")
+                                    )
+                        )
+                    |> Task.onError Task.succeed
+                    |> Task.andThen
+                        (\result ->
+                            print ("signed with salt 32, verifyWithRsaPss with salt " ++ String.fromInt salt ++ ": " ++ result)
+                        )
+
+            run =
+                Crypto.getSecureContext
+                    |> Task.mapError (\_ -> "no secure context")
+                    |> Task.andThen
+                        (\context ->
+                            verifyWith context 32
+                                |> Task.andThen (\_ -> verifyWith context 20)
+                                |> Task.andThen (\_ -> verifyWith context 100000)
+                                |> Task.andThen (\_ -> print "done")
+                        )
+                    |> Task.onError print
+        in
+        Node.endSimpleProgram run

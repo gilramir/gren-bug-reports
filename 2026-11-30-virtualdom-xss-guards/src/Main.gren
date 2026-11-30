@@ -1,0 +1,20 @@
+module Main exposing (main)
+
+import Html exposing (Html)
+import Html.Attributes as Attributes
+
+
+main : Html msg
+main =
+    Html.div []
+        [ link "1" "javascript:console.log('link 1 ran')"
+        , link "2" "\u{0001}javascript:console.log('link 2 ran')"
+        , link "3" "java\tscript:console.log('link 3 ran')"
+        , Html.node "SCRIPT" [] [ Html.text "console.log('the SCRIPT element ran')" ]
+        , Html.iframe [ Attributes.attribute "srcdoc" "<script>console.log('the srcdoc ran')</script>" ] []
+        ]
+
+
+link : String -> String -> Html msg
+link n url =
+    Html.p [] [ Html.a [ Attributes.id ("link" ++ n), Attributes.href url ] [ Html.text ("link " ++ n) ] ]

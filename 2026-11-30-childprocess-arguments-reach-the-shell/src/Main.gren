@@ -1,0 +1,137 @@
+module Main exposing (main)
+
+import Bytes
+import ChildProcess
+import Init
+import Node
+import Stream
+import Task
+
+
+{-| Each row runs `echo` with one argument. `echo` should print the argument
+back as it is; with the default options a shell reads it first.
+-}
+rows : Array { how : How, argument : String }
+rows =
+    [ { how = Run, argument = "x; echo ran" }
+    , { how = Run, argument = "$(echo ran)" }
+    , { how = Spawn, argument = "x; echo ran" }
+    , { how = Spawn, argument = "$(echo ran)" }
+    ]
+
+
+type How
+    = Run
+    | Spawn
+
+
+type alias Model =
+    { cp : ChildProcess.Permission
+    , stdout : Stream.Writable Bytes.Bytes
+    }
+
+
+type Msg
+    = Row Int
+    | RunDone { row : Int, result : Result ChildProcess.FailedRun ChildProcess.SuccessfulRun }
+    | SpawnRow { row : Int, argument : String }
+    | Started
+    | SpawnExited { row : Int, code : Int }
+
+
+main : Node.Program Model Msg
+main =
+    Node.defineProgram
+        { init = init
+        , update = update
+        , subscriptions = \_ -> Sub.none
+        }
+
+
+init : Node.Environment -> Init.Task { model : Model, command : Cmd Msg }
+init env =
+    Init.await ChildProcess.initialize <| \cp ->
+        Node.startProgram
+            { model = { cp = cp, stdout = env.stdout }
+            , command = Task.perform (\_ -> Row 0) (Task.succeed {})
+            }
+
+
+print : Model -> String -> Task.Task Never {}
+print model line =
+    Stream.writeLineAsBytes line model.stdout
+        |> Task.map (\_ -> {})
+        |> Task.onError (\_ -> Task.succeed {})
+
+
+quoted : String -> String
+quoted s =
+    "\"" ++ (s |> String.replace "\"" "\\\"" |> String.replace "\n" "\\n") ++ "\""
+
+
+update : Msg -> Model -> { model : Model, command : Cmd Msg }
+update msg model =
+    when msg is
+        Row i ->
+            when Array.get i rows is
+                Nothing ->
+                    { model = model, command = Cmd.none }
+
+                Just row ->
+                    when row.how is
+                        Run ->
+                            { model = model
+                            , command =
+                                print model ("ChildProcess.run perm \"echo\" [ " ++ quoted row.argument ++ " ] ChildProcess.defaultRunOptions")
+                                    |> Task.andThen (\_ -> print model ("  expected stdout: " ++ quoted (row.argument ++ "\n")))
+                                    |> Task.andThen
+                                        (\_ ->
+                                            ChildProcess.run model.cp "echo" [ row.argument ] ChildProcess.defaultRunOptions
+                                                |> Task.map Ok
+                                                |> Task.onError (\e -> Task.succeed (Err e))
+                                        )
+                                    |> Task.perform (\result -> RunDone { row = i, result = result })
+                            }
+
+                        Spawn ->
+                            { model = model
+                            , command =
+                                print model ("ChildProcess.spawn perm \"echo\" [ " ++ quoted row.argument ++ " ] (ChildProcess.defaultSpawnOptions (Integrated ..) ..)")
+                                    |> Task.andThen (\_ -> print model ("  expected output: " ++ row.argument))
+                                    |> Task.andThen (\_ -> print model "  output (the child writes it):")
+                                    |> Task.perform (\_ -> SpawnRow { row = i, argument = row.argument })
+                            }
+
+        SpawnRow { row = i, argument } ->
+            { model = model
+            , command =
+                ChildProcess.spawn model.cp
+                    "echo"
+                    [ argument ]
+                    (ChildProcess.defaultSpawnOptions (ChildProcess.Integrated (\_ -> Started)) (\code -> SpawnExited { row = i, code = code }))
+            }
+
+        RunDone { row = i, result } ->
+            let
+                line =
+                    when result is
+                        Ok { stdout } ->
+                            "  stdout: " ++ quoted (Bytes.toString stdout |> Maybe.withDefault "<not UTF-8>")
+
+                        Err (ChildProcess.ProgramError { exitCode, stdout }) ->
+                            "  failed, exit code " ++ String.fromInt exitCode ++ ", stdout: " ++ quoted (Bytes.toString stdout |> Maybe.withDefault "<not UTF-8>")
+
+                        Err (ChildProcess.InitError { errorCode }) ->
+                            "  could not start: " ++ errorCode
+            in
+            { model = model
+            , command = print model line |> Task.perform (\_ -> Row (i + 1))
+            }
+
+        Started ->
+            { model = model, command = Cmd.none }
+
+        SpawnExited { row = i, code } ->
+            { model = model
+            , command = print model ("  exit code " ++ String.fromInt code) |> Task.perform (\_ -> Row (i + 1))
+            }

@@ -1,0 +1,49 @@
+module Main exposing (main)
+
+-- A zone made with `Time.customZone`, New York's offset (-300) with one era:
+-- summer time (-240) from 2026-03-08 07:00 UTC, which is 29549220 minutes
+-- since 1970. The era's documented `start` is "the beginning of this Era",
+-- so from that minute on the local time should be summer time's.
+
+import Node
+import Stream
+import Task
+import Time
+
+
+ny : Time.Zone
+ny =
+    Time.customZone -300 [ { start = 29549220, offset = -240 } ]
+
+
+at : Int -> String
+at seconds =
+    let
+        t =
+            Time.millisToPosix (seconds * 1000)
+
+        two n =
+            String.padLeft 2 '0' (String.fromInt n)
+    in
+    two (Time.toHour ny t) ++ ":" ++ two (Time.toMinute ny t) ++ ":" ++ two (Time.toSecond ny t)
+
+
+lines : Array String
+lines =
+    [ "06:59:59 UTC is " ++ at 1772953199 ++ "   expected 01:59:59"
+    , "07:00:00 UTC is " ++ at 1772953200 ++ "   expected 03:00:00"
+    , "07:00:30 UTC is " ++ at 1772953230 ++ "   expected 03:00:30"
+    , "07:01:00 UTC is " ++ at 1772953260 ++ "   expected 03:01:00"
+    ]
+
+
+main : Node.SimpleProgram a
+main =
+    Node.defineSimpleProgram <| \env ->
+        Node.endSimpleProgram
+            (String.join "\n" lines
+                |> Stream.writeLineAsBytes
+                |> (\write -> write env.stdout)
+                |> Task.onError (\_ -> Task.succeed env.stdout)
+                |> Task.map (\_ -> {})
+            )

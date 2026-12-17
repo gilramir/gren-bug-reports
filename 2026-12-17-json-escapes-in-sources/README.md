@@ -1,9 +1,12 @@
-# A control character in a string literal is read as an escape sequence
+# The backend does not decode `\u`, `\b`, `\f` or `\/` escapes in the JSON source text it is sent
 
 **Repository:** `gren-lang/compiler`
 **Found against:** `gren` 0.6.6, `gren-lang/core` 7.6.1, `gren-lang/node` 6.2.0, node 22
 
 ## What happens
+
+The visible symptom with `gren make` is that a control character in a
+string literal does not compile.
 
 `src/Main.gren` has a string literal with a control character in it: the
 BEL character (U+0007), typed directly between `a` and `b`. It is one

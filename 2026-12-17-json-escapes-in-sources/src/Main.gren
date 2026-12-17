@@ -1,0 +1,13 @@
+module Main exposing (main)
+
+import Node
+import Stream
+
+
+main : Node.SimpleProgram {}
+main =
+    Node.defineSimpleProgram
+        (\env ->
+            Stream.writeLineAsBytes (String.fromInt (String.length "ab")) env.stdout
+                |> Node.endSimpleProgram
+        )
